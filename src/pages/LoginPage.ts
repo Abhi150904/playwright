@@ -3,9 +3,9 @@ import { Locator, Page } from '@playwright/test';
 /**
  * Page object for /#/login.
  *
- * TODO (week 2): open the login page with DevTools and check these locators.
- * Prefer getByRole / getByLabel if the fields have accessible names;
- * the id-based locators below are a starting point.
+ * Locators checked against Juice Shop in the browser. The inputs have aria-labels,
+ * so we use getByRole. The Login button needs `exact: true` because the page also
+ * has "Login with Google" and "Login with Passkey" buttons.
  */
 export class LoginPage {
   readonly emailInput: Locator;
@@ -14,9 +14,9 @@ export class LoginPage {
   readonly errorMessage: Locator;
 
   constructor(private readonly page: Page) {
-    this.emailInput = page.locator('#email');
-    this.passwordInput = page.locator('#password');
-    this.loginButton = page.locator('#loginButton');
+    this.emailInput = page.getByRole('textbox', { name: 'Text field for the login email' });
+    this.passwordInput = page.getByRole('textbox', { name: 'Text field for the login password' });
+    this.loginButton = page.getByRole('button', { name: 'Login', exact: true });
     this.errorMessage = page.getByText(/invalid email or password/i);
   }
 

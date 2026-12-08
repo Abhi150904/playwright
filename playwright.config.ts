@@ -14,7 +14,9 @@ export default defineConfig({
   // Retries only in CI, so flaky tests show up as "flaky" in the report
   // (and become Flake Lab suspects) instead of silently passing locally.
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  // 2 workers everywhere: with more, Firefox/WebKit + the Juice Shop container overload a
+  // laptop and tests time out in page.goto. Pass --workers=N to override for one run.
+  workers: 2,
   timeout: 30_000,
   expect: { timeout: 5_000 },
 
