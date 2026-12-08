@@ -7,8 +7,11 @@ import { env } from './src/utils/env';
  *  - api: API-only tests, no browser needed, run once.
  *  - a11y: accessibility scans, Chromium only (axe checks HTML, same in every browser).
  *  - chromium / firefox / webkit: UI tests on all 3 browser engines.
+ *  - flaky-demo: the 3 tests that are flaky ON PURPOSE (Flake Lab's practice patients).
+ *    Chromium only. `npm test` and CI skip them with --grep-invert @flaky-demo;
+ *    run them with `npm run test:flaky-demo`.
  */
-const notUiTests = /tests[\\/](api|a11y)[\\/]/;
+const notUiTests = /tests[\\/](api|a11y|flaky-demo)[\\/]/;
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -63,6 +66,11 @@ export default defineConfig({
       name: 'webkit',
       testIgnore: notUiTests,
       use: { ...devices['Desktop Safari'] },
+    },
+    {
+      name: 'flaky-demo',
+      testDir: './tests/flaky-demo',
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
 });

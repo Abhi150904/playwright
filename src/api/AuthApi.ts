@@ -28,6 +28,13 @@ export class AuthApi {
     });
   }
 
+  changePassword(token: string, current: string, newPassword: string): Promise<APIResponse> {
+    return this.request.get('/rest/user/change-password', {
+      headers: { Authorization: `Bearer ${token}` },
+      params: { current, new: newPassword, repeat: newPassword },
+    });
+  }
+
   login(email: string, password: string): Promise<APIResponse> {
     return this.request.post('/rest/user/login', {
       data: { email, password },

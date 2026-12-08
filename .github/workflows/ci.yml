@@ -71,7 +71,7 @@ jobs:
           echo "Juice Shop did not start" && exit 1
 
       - name: Run tests (shard ${{ matrix.shardIndex }} of ${{ matrix.shardTotal }})
-        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        run: npx playwright test --grep-invert @flaky-demo --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
 
       - name: Upload blob report
         if: ${{ !cancelled() }}

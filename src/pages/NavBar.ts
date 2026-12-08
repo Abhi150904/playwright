@@ -8,6 +8,8 @@ export class NavBar {
   readonly openSearchButton: Locator;
   readonly searchInput: Locator;
   readonly accountMenuButton: Locator;
+  /** The basket button; its text includes the number of items, e.g. "Your Basket 1". */
+  readonly basketButton: Locator;
   /** First item of the account menu; its text is the logged-in user's email. */
   readonly userProfileMenuItem: Locator;
 
@@ -16,6 +18,7 @@ export class NavBar {
     // CSS as a last resort: the search input has no accessible name and no test id.
     this.searchInput = page.locator('#searchQuery input');
     this.accountMenuButton = page.getByRole('button', { name: 'Show/hide account menu' });
+    this.basketButton = page.getByRole('button', { name: 'Show the shopping cart' });
     this.userProfileMenuItem = page.getByRole('menuitem', { name: 'Go to user profile' });
   }
 
