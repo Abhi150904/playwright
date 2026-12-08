@@ -6,10 +6,37 @@ on:
   pull_request:
   workflow_dispatch:
 
+# On a pull request, a newer push cancels the older run (saves CI minutes).
+# On main, runs are never cancelled halfway, so a report deployment can't be cut off.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Lint and typecheck once, instead of in every test shard.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+
+  # The tests are split into 2 shards that run at the same time on separate machines.
+  # Each shard gets its own fresh Juice Shop, so shards can't affect each other's data.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false # let every shard finish, so the report shows all failures
+      matrix:
+        shardIndex: [1, 2]
+        shardTotal: [2]
 
     services:
       juice-shop:
@@ -22,14 +49,13 @@ jobs:
       BASE_URL: http://localhost:3000
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
-      # Needs package-lock.json committed to the repo.
       - name: Install dependencies
         run: npm ci
 
@@ -44,18 +70,68 @@ jobs:
           done
           echo "Juice Shop did not start" && exit 1
 
-      - name: Lint
-        run: npm run lint
+      - name: Run tests (shard ${{ matrix.shardIndex }} of ${{ matrix.shardTotal }})
+        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
 
-      - name: Run tests
-        run: npx playwright test
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shardIndex }}
+          path: blob-report/
+          retention-days: 1
+
+  # Merges the shards' blob reports into one HTML report, even if some tests failed.
+  merge-reports:
+    if: ${{ !cancelled() }}
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Download blob reports from all shards
+        uses: actions/download-artifact@v8
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+
+      - name: Merge into one HTML report
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
 
       - name: Upload HTML report
-        if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
 
-      # TODO (week 4): add sharding and publish the report to GitHub Pages.
+      # Pages only gets the report from main, so the public link always shows main's results.
+      - name: Prepare report for GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: playwright-report/
+
+  # Publishes main's latest report at https://<user>.github.io/<repo>/
+  # One-time setup: repo Settings > Pages > Source: "GitHub Actions".
+  deploy-report:
+    # Deploy even when some tests failed (the report should show failures too),
+    # but only if the merged report was actually built.
+    if: ${{ !cancelled() && needs.merge-reports.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: merge-reports
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

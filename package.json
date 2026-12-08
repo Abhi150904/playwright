@@ -10,6 +10,7 @@
     "test:smoke": "playwright test --grep @smoke",
     "test:regression": "playwright test --grep @regression",
     "test:api": "playwright test --project=api",
+    "test:a11y": "playwright test --project=a11y",
     "test:ui": "playwright test --project=chromium --project=firefox --project=webkit",
     "test:headed": "playwright test --project=chromium --headed",
     "report": "playwright show-report",

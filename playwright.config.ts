@@ -5,8 +5,10 @@ import { env } from './src/utils/env';
 /**
  * Projects:
  *  - api: API-only tests, no browser needed, run once.
- *  - chromium / firefox / webkit: UI and accessibility tests on all 3 browser engines.
+ *  - a11y: accessibility scans, Chromium only (axe checks HTML, same in every browser).
+ *  - chromium / firefox / webkit: UI tests on all 3 browser engines.
  */
+const notUiTests = /tests[\\/](api|a11y)[\\/]/;
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -20,11 +22,15 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 5_000 },
 
-  reporter: [
-    ['list'],
-    ['html', { open: 'never' }],
-    ['json', { outputFile: 'test-results/results.json' }],
-  ],
+  // In CI the tests are split over several machines ("shards"). Each shard writes a blob
+  // report (raw results); a later CI job merges the blobs into one HTML report.
+  reporter: process.env.CI
+    ? [['list'], ['blob']]
+    : [
+        ['list'],
+        ['html', { open: 'never' }],
+        ['json', { outputFile: 'test-results/results.json' }],
+      ],
 
   use: {
     baseURL: env.baseURL,
@@ -39,18 +45,23 @@ export default defineConfig({
       testDir: './tests/api',
     },
     {
+      name: 'a11y',
+      testDir: './tests/a11y',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'chromium',
-      testIgnore: /tests[\\/]api[\\/]/,
+      testIgnore: notUiTests,
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'firefox',
-      testIgnore: /tests[\\/]api[\\/]/,
+      testIgnore: notUiTests,
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
-      testIgnore: /tests[\\/]api[\\/]/,
+      testIgnore: notUiTests,
       use: { ...devices['Desktop Safari'] },
     },
   ],
