@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { Page, test as base, expect } from '@playwright/test';
 import { AuthApi, Session } from '../api/AuthApi';
 import { BasketApi } from '../api/BasketApi';
@@ -35,6 +36,8 @@ interface Fixtures {
   productDialog: ProductDialog;
   basketPage: BasketPage;
   checkoutPage: CheckoutPage;
+  /** Makes an axe accessibility scanner for the current page, with the project's settings. */
+  makeAxeBuilder: () => AxeBuilder;
 }
 
 export const test = base.extend<Fixtures>({
@@ -128,6 +131,20 @@ export const test = base.extend<Fixtures>({
 
   checkoutPage: async ({ page }, use) => {
     await use(new CheckoutPage(page));
+  },
+
+  /**
+   * Same settings for every scan: WCAG 2.0/2.1 level A and AA rules only, and skip
+   * Juice Shop's pop-up notifications (they come and go, so they'd make results random).
+   */
+  makeAxeBuilder: async ({ page }, use) => {
+    await use(() =>
+      new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .exclude('mat-snack-bar-container')
+        .exclude('app-challenge-solved-notification')
+        .exclude('app-server-started-notification'),
+    );
   },
 });
 
