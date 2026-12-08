@@ -1,6 +1,11 @@
 import { APIRequestContext, APIResponse } from '@playwright/test';
 import { TestUser } from '../data/userBuilder';
 
+export interface Session {
+  token: string;
+  basketId: number;
+}
+
 /**
  * Wraps Juice Shop's user and login endpoints.
  * API clients only send requests and return responses; tests decide pass or fail.
@@ -29,13 +34,16 @@ export class AuthApi {
     });
   }
 
-  /** Logs in and returns the auth token, failing loudly if login doesn't work. */
-  async getToken(email: string, password: string): Promise<string> {
+  /**
+   * Logs in and returns what the browser needs to be "logged in": the auth token and
+   * the user's basket id. Fails loudly if login doesn't work.
+   */
+  async getSession(email: string, password: string): Promise<Session> {
     const response = await this.login(email, password);
     if (!response.ok()) {
       throw new Error(`Login failed for ${email}: ${response.status()} ${await response.text()}`);
     }
     const body = await response.json();
-    return body.authentication.token as string;
+    return { token: body.authentication.token, basketId: body.authentication.bid };
   }
 }
