@@ -38,6 +38,11 @@ Compare each condition's failure rate with baseline; biggest jump = likely cause
 - `npm test`, `npm run test:smoke`, `npm run test:api`, `npm run test:headed`, `npm run report`
 - `npm run lint`, `npm run typecheck`, `npm run flake-lab`
 
-## Known gaps
-- Login page locators (#email, #password, #loginButton) are unverified guesses; check in DevTools.
-- Juice Shop API paths used: POST /api/Users, POST /rest/user/login, GET /rest/products/search?q=
+## Juice Shop facts (checked against the running app)
+- API paths used: POST /api/Users, POST /rest/user/login, GET /rest/products/search?q=,
+  GET /api/Products/:id, GET /api/Quantitys (stock), GET /rest/basket/:bid, POST/PUT/DELETE /api/BasketItems,
+  POST /api/Addresss (sic), POST /api/Cards, POST /rest/basket/:bid/checkout, GET /rest/order-history
+- Logged-in browser state: token in cookie + localStorage, basket id in sessionStorage `bid` (see loggedInPage).
+- Checkouts really reduce stock in the shared DB. Tests that buy must use `productApi.findInStock()`,
+  never a fixed product (Apple Juice sold out once and broke every basket test). `docker compose restart` resets data.
+- Adding a product already in the basket returns 500; change quantity with PUT instead.

@@ -1,8 +1,11 @@
 import { Page, test as base, expect } from '@playwright/test';
 import { AuthApi, Session } from '../api/AuthApi';
+import { BasketApi } from '../api/BasketApi';
+import { CheckoutApi } from '../api/CheckoutApi';
 import { ProductApi } from '../api/ProductApi';
 import { buildUser, TestUser } from '../data/userBuilder';
 import { BasketPage } from '../pages/BasketPage';
+import { CheckoutPage } from '../pages/CheckoutPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
 import { NavBar } from '../pages/NavBar';
@@ -18,6 +21,10 @@ interface Fixtures {
   productApi: ProductApi;
   /** A brand-new user created through the API, already logged in (token and basket id included). */
   apiUser: RegisteredUser;
+  /** Basket calls made as apiUser. */
+  basketApi: BasketApi;
+  /** Address, card and order-history calls made as apiUser. */
+  checkoutApi: CheckoutApi;
   /** The normal page, but already logged in as apiUser. No login form involved. */
   loggedInPage: Page;
   homePage: HomePage;
@@ -27,6 +34,7 @@ interface Fixtures {
   searchResultsPage: SearchResultsPage;
   productDialog: ProductDialog;
   basketPage: BasketPage;
+  checkoutPage: CheckoutPage;
 }
 
 export const test = base.extend<Fixtures>({
@@ -65,6 +73,14 @@ export const test = base.extend<Fixtures>({
     expect(response.status(), 'test setup: user registration should succeed').toBe(201);
     const session = await authApi.getSession(user.email, user.password);
     await use({ ...user, ...session });
+  },
+
+  basketApi: async ({ request, apiUser }, use) => {
+    await use(new BasketApi(request, apiUser.token));
+  },
+
+  checkoutApi: async ({ request, apiUser }, use) => {
+    await use(new CheckoutApi(request, apiUser.token));
   },
 
   /**
@@ -108,6 +124,10 @@ export const test = base.extend<Fixtures>({
 
   basketPage: async ({ page }, use) => {
     await use(new BasketPage(page));
+  },
+
+  checkoutPage: async ({ page }, use) => {
+    await use(new CheckoutPage(page));
   },
 });
 
