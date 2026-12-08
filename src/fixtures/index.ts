@@ -1,22 +1,32 @@
-import { test as base, expect } from '@playwright/test';
-import { AuthApi } from '../api/AuthApi';
+import { Page, test as base, expect } from '@playwright/test';
+import { AuthApi, Session } from '../api/AuthApi';
 import { ProductApi } from '../api/ProductApi';
 import { buildUser, TestUser } from '../data/userBuilder';
+import { BasketPage } from '../pages/BasketPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
+import { NavBar } from '../pages/NavBar';
+import { ProductDialog } from '../pages/ProductDialog';
+import { RegisterPage } from '../pages/RegisterPage';
+import { SearchResultsPage } from '../pages/SearchResultsPage';
 import { env } from '../utils/env';
 
-interface RegisteredUser extends TestUser {
-  token: string;
-}
+type RegisteredUser = TestUser & Session;
 
 interface Fixtures {
   authApi: AuthApi;
   productApi: ProductApi;
-  /** A brand-new user created through the API, already logged in (token included). */
+  /** A brand-new user created through the API, already logged in (token and basket id included). */
   apiUser: RegisteredUser;
+  /** The normal page, but already logged in as apiUser. No login form involved. */
+  loggedInPage: Page;
   homePage: HomePage;
   loginPage: LoginPage;
+  registerPage: RegisterPage;
+  navBar: NavBar;
+  searchResultsPage: SearchResultsPage;
+  productDialog: ProductDialog;
+  basketPage: BasketPage;
 }
 
 export const test = base.extend<Fixtures>({
@@ -53,8 +63,23 @@ export const test = base.extend<Fixtures>({
     const user = buildUser();
     const response = await authApi.register(user);
     expect(response.status(), 'test setup: user registration should succeed').toBe(201);
-    const token = await authApi.getToken(user.email, user.password);
-    await use({ ...user, token });
+    const session = await authApi.getSession(user.email, user.password);
+    await use({ ...user, ...session });
+  },
+
+  /**
+   * Logs in by copying what Juice Shop's own login stores in the browser:
+   * the token (cookie + localStorage) and the basket id (sessionStorage).
+   * addInitScript runs before the app's code on every page load, so the app starts logged in.
+   */
+  loggedInPage: async ({ page, apiUser, baseURL }, use) => {
+    const url = baseURL ?? env.baseURL;
+    await page.context().addCookies([{ name: 'token', value: apiUser.token, url }]);
+    await page.addInitScript(({ token, basketId }) => {
+      window.localStorage.setItem('token', token);
+      window.sessionStorage.setItem('bid', String(basketId));
+    }, apiUser);
+    await use(page);
   },
 
   homePage: async ({ page }, use) => {
@@ -63,6 +88,26 @@ export const test = base.extend<Fixtures>({
 
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
+  },
+
+  registerPage: async ({ page }, use) => {
+    await use(new RegisterPage(page));
+  },
+
+  navBar: async ({ page }, use) => {
+    await use(new NavBar(page));
+  },
+
+  searchResultsPage: async ({ page }, use) => {
+    await use(new SearchResultsPage(page));
+  },
+
+  productDialog: async ({ page }, use) => {
+    await use(new ProductDialog(page));
+  },
+
+  basketPage: async ({ page }, use) => {
+    await use(new BasketPage(page));
   },
 });
 
