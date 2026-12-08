@@ -44,16 +44,22 @@ export class ProductApi {
   async findInStock(options: { withLimitPerUser?: boolean } = {}): Promise<StockedProduct> {
     const stockResponse = await this.request.get('/api/Quantitys/');
     const stock: Stock[] = (await stockResponse.json()).data;
-    const best = stock
+    const candidates = stock
       .filter((s) => !options.withLimitPerUser || s.limitPerUser !== null)
       // Need enough stock to go over the limit or to buy a few without running out.
       .filter((s) => s.quantity > (s.limitPerUser ?? 0) + 5)
-      .sort((a, b) => b.quantity - a.quantity)[0];
-    if (!best) {
-      throw new Error('No product has enough stock; restart Juice Shop to reset the data');
+      .sort((a, b) => b.quantity - a.quantity);
+
+    for (const candidate of candidates) {
+      // Juice Shop keeps stock rows for deleted products (e.g. a hidden "Christmas special"
+      // used in one of its challenges). Those return 404 here and can't really be bought,
+      // so skip them. On a fresh database one of them had the most stock and broke CI.
+      const productResponse = await this.request.get(`/api/Products/${candidate.ProductId}`);
+      if (productResponse.ok()) {
+        const product: Product = (await productResponse.json()).data;
+        return { ...product, stock: candidate };
+      }
     }
-    const productResponse = await this.request.get(`/api/Products/${best.ProductId}`);
-    const product: Product = (await productResponse.json()).data;
-    return { ...product, stock: best };
+    throw new Error('No product has enough stock; restart Juice Shop to reset the data');
   }
 }

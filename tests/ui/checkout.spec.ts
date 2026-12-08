@@ -13,11 +13,14 @@ test.describe('Checkout', () => {
   }) => {
     // Arrange through the API (fast and reliable): 2 of a well-stocked product in the
     // basket, a saved address and a saved card. Only the checkout itself is done in the UI.
+    // Each setup call is checked, so a broken setup fails here with a clear message
+    // instead of as a confusing UI timeout later.
     const product = await productApi.findInStock();
-    await basketApi.addItem(apiUser.basketId, product.id, 2);
+    const added = await basketApi.addItem(apiUser.basketId, product.id, 2);
+    expect(added.status(), 'test setup: add product to basket').toBe(200);
     const address = buildAddress();
-    await checkoutApi.addAddress(address);
-    await checkoutApi.addCard(buildCard());
+    expect((await checkoutApi.addAddress(address)).status(), 'test setup: add address').toBe(201);
+    expect((await checkoutApi.addCard(buildCard())).status(), 'test setup: add card').toBe(201);
 
     // Act
     await checkoutPage.startCheckout();

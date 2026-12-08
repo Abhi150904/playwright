@@ -13,9 +13,14 @@ test.describe('Checkout API', () => {
   }) => {
     // Arrange: 2 of a well-stocked product in the basket, plus a saved address and card.
     const product = await productApi.findInStock();
-    await basketApi.addItem(apiUser.basketId, product.id, 2);
-    const address = (await (await checkoutApi.addAddress(buildAddress())).json()).data;
-    const card = (await (await checkoutApi.addCard(buildCard())).json()).data;
+    const added = await basketApi.addItem(apiUser.basketId, product.id, 2);
+    expect(added.status(), 'test setup: add product to basket').toBe(200);
+    const addressResponse = await checkoutApi.addAddress(buildAddress());
+    expect(addressResponse.status(), 'test setup: add address').toBe(201);
+    const address = (await addressResponse.json()).data;
+    const cardResponse = await checkoutApi.addCard(buildCard());
+    expect(cardResponse.status(), 'test setup: add card').toBe(201);
+    const card = (await cardResponse.json()).data;
 
     // Act
     const response = await basketApi.checkout(apiUser.basketId, {

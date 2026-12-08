@@ -1,6 +1,13 @@
 import { APIResponse } from '@playwright/test';
 import { test, expect } from '../../src/fixtures';
-import { BasketProduct } from '../../src/api/BasketApi';
+import { BasketApi, BasketProduct } from '../../src/api/BasketApi';
+
+/** Test setup: adds one product and returns the new basket item. Fails clearly if it can't. */
+async function addToBasket(basketApi: BasketApi, basketId: number, productId: number) {
+  const response = await basketApi.addItem(basketId, productId, 1);
+  expect(response.status(), 'test setup: add product to basket').toBe(200);
+  return (await response.json()).data as { id: number };
+}
 
 /** Reads the products out of a GET /rest/basket response. */
 async function basketProducts(response: APIResponse): Promise<BasketProduct[]> {
@@ -37,7 +44,7 @@ test.describe('Basket API', () => {
     productApi,
   }) => {
     const product = await productApi.findInStock();
-    const item = (await (await basketApi.addItem(apiUser.basketId, product.id, 1)).json()).data;
+    const item = await addToBasket(basketApi, apiUser.basketId, product.id);
 
     const response = await basketApi.updateQuantity(item.id, 3);
 
@@ -52,7 +59,7 @@ test.describe('Basket API', () => {
     productApi,
   }) => {
     const product = await productApi.findInStock();
-    const item = (await (await basketApi.addItem(apiUser.basketId, product.id, 1)).json()).data;
+    const item = await addToBasket(basketApi, apiUser.basketId, product.id);
 
     const response = await basketApi.removeItem(item.id);
 
@@ -68,7 +75,7 @@ test.describe('Basket API', () => {
     // Some products have a "limitPerUser" (e.g. 5); pick one that does.
     const product = await productApi.findInStock({ withLimitPerUser: true });
     const limit = product.stock.limitPerUser!;
-    const item = (await (await basketApi.addItem(apiUser.basketId, product.id, 1)).json()).data;
+    const item = await addToBasket(basketApi, apiUser.basketId, product.id);
 
     const response = await basketApi.updateQuantity(item.id, limit + 1);
 
