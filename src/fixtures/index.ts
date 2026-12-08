@@ -7,6 +7,7 @@ import { ProductApi } from '../api/ProductApi';
 import { buildUser, TestUser } from '../data/userBuilder';
 import { BasketPage } from '../pages/BasketPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
+import { DataExportPage } from '../pages/DataExportPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
 import { NavBar } from '../pages/NavBar';
@@ -36,6 +37,7 @@ interface Fixtures {
   productDialog: ProductDialog;
   basketPage: BasketPage;
   checkoutPage: CheckoutPage;
+  dataExportPage: DataExportPage;
   /** Makes an axe accessibility scanner for the current page, with the project's settings. */
   makeAxeBuilder: () => AxeBuilder;
 }
@@ -131,6 +133,10 @@ export const test = base.extend<Fixtures>({
 
   checkoutPage: async ({ page }, use) => {
     await use(new CheckoutPage(page));
+  },
+
+  dataExportPage: async ({ page }, use) => {
+    await use(new DataExportPage(page));
   },
 
   /**

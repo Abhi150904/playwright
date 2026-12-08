@@ -36,6 +36,7 @@ Compare each condition's failure rate with baseline; biggest jump = likely cause
 ## Commands
 - `docker compose up -d` start Juice Shop
 - `npm test`, `npm run test:smoke`, `npm run test:api`, `npm run test:a11y`, `npm run test:headed`, `npm run report`
+- `npm run test:flaky-demo` runs only the deliberately flaky demo tests (excluded from `npm test` and CI)
 - `npm run lint`, `npm run typecheck`, `npm run flake-lab`
 
 ## Juice Shop facts (checked against the running app)
