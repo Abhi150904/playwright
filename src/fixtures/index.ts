@@ -4,6 +4,7 @@ import { ProductApi } from '../api/ProductApi';
 import { buildUser, TestUser } from '../data/userBuilder';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
+import { RegisterPage } from '../pages/RegisterPage';
 import { env } from '../utils/env';
 
 interface RegisteredUser extends TestUser {
@@ -17,6 +18,7 @@ interface Fixtures {
   apiUser: RegisteredUser;
   homePage: HomePage;
   loginPage: LoginPage;
+  registerPage: RegisterPage;
 }
 
 export const test = base.extend<Fixtures>({
@@ -63,6 +65,10 @@ export const test = base.extend<Fixtures>({
 
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
+  },
+
+  registerPage: async ({ page }, use) => {
+    await use(new RegisterPage(page));
   },
 });
 
