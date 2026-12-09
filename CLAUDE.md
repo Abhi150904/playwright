@@ -36,10 +36,13 @@ Compare each condition's failure rate with baseline; biggest jump = likely cause
 ## Commands
 - `docker compose up -d` start Juice Shop
 - `npm test`, `npm run test:smoke`, `npm run test:api`, `npm run test:a11y`, `npm run test:headed`, `npm run report`
-- `npm run test:flaky-demo` runs only the deliberately flaky demo tests (excluded from `npm test` and CI)
+- `npm run test:unit` Flake Lab diagnosis unit tests (no browser); `npm run test:flaky-demo` the 3 demo tests
+  (fixed in week 7, now `@regression`; `@flaky-demo` is still excluded from `npm test`/CI for future demos)
 - `npm run lint`, `npm run typecheck`
 - `npm run flake-lab -- --test "<title part>" --file <spec> [--runs 20] [--project chromium]`
-  (demo tests need `--project flaky-demo`); results go to flake-lab/reports/ (git-ignored)
+  (demo tests need `--project flaky-demo`); report + results go to flake-lab/reports/ (git-ignored).
+  In CI: Actions > Flake Lab > Run workflow (.github/workflows/flake-lab.yml), report on the Summary page.
+  Before/after reports for the 3 demos are kept in docs/flake-lab/.
 
 ## Juice Shop facts (checked against the running app)
 - API paths used: POST /api/Users, POST /rest/user/login, GET /rest/products/search?q=,

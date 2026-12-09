@@ -13,15 +13,17 @@
  *   --runs     runs per condition (default 20)
  *   --project  Playwright project (default chromium; the demo tests live in flaky-demo)
  *
- * Output: a table in the terminal, plus flake-lab/reports/<test>-results.json
- * for the diagnosis and Markdown report (week 7).
+ * Output: a table and the diagnosis in the terminal, plus in flake-lab/reports/:
+ *   <test>.md            the Markdown report (also added to the GitHub job summary in CI)
+ *   <test>-results.json  the raw counts
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { Condition, conditions } from './conditions';
-import { ConditionResult } from './diagnose';
+import { ConditionResult, diagnose } from './diagnose';
+import { writeReport } from './report';
 
 // ---------- 1. Read the arguments ----------
 const { values: args } = parseArgs({
@@ -144,11 +146,15 @@ console.table(
   })),
 );
 
+// ---------- 5. Diagnose and write the report ----------
+const diagnosis = diagnose(results);
+console.log(`\nDiagnosis: ${diagnosis.summary}`);
+console.log(`  Likely cause:  ${diagnosis.likelyCause}`);
+console.log(`  Suggested fix: ${diagnosis.suggestedFix}`);
+
 const slug = suspectTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const resultsFile = path.join(reportsDir, `${slug}-results.json`);
-writeFileSync(
-  resultsFile,
-  JSON.stringify({ test: suspectTitle, file: specFile, project, runsPerCondition: runs, results }, null, 2),
-);
-console.log(`\nResults saved to ${path.relative(process.cwd(), resultsFile)}`);
-console.log('Diagnosis and Markdown report come in week 7 (diagnose.ts, report.ts).');
+const reportInput = { test: suspectTitle, file: specFile, project, runsPerCondition: runs, results, diagnosis };
+writeFileSync(path.join(reportsDir, `${slug}-results.json`), JSON.stringify(reportInput, null, 2));
+const reportFile = path.join(reportsDir, `${slug}.md`);
+writeReport(reportInput, reportFile);
+console.log(`\nReport saved to ${path.relative(process.cwd(), reportFile)}`);

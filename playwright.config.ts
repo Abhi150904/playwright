@@ -5,13 +5,14 @@ import { env } from './src/utils/env';
 /**
  * Projects:
  *  - api: API-only tests, no browser needed, run once.
+ *  - unit: plain-logic tests (Flake Lab's diagnosis), no browser and no Juice Shop.
  *  - a11y: accessibility scans, Chromium only (axe checks HTML, same in every browser).
  *  - chromium / firefox / webkit: UI tests on all 3 browser engines.
- *  - flaky-demo: the 3 tests that are flaky ON PURPOSE (Flake Lab's practice patients).
- *    Chromium only. `npm test` and CI skip them with --grep-invert @flaky-demo;
- *    run them with `npm run test:flaky-demo`.
+ *  - flaky-demo: Flake Lab's 3 demo tests (made flaky on purpose in week 5, fixed in week 7,
+ *    now @regression and part of `npm test`). Chromium only. A test tagged @flaky-demo is
+ *    still skipped by `npm test` and CI (--grep-invert), for any future broken demo.
  */
-const notUiTests = /tests[\\/](api|a11y|flaky-demo)[\\/]/;
+const notUiTests = /tests[\\/](api|unit|a11y|flaky-demo)[\\/]/;
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -46,6 +47,10 @@ export default defineConfig({
     {
       name: 'api',
       testDir: './tests/api',
+    },
+    {
+      name: 'unit',
+      testDir: './tests/unit',
     },
     {
       name: 'a11y',

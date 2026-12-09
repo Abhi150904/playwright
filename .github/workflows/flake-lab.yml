@@ -1,0 +1,77 @@
+name: Flake Lab
+
+# Run by hand: Actions tab > Flake Lab > Run workflow, then fill in the suspect test.
+# The diagnosis appears on the run's Summary page; the full report is an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Part of the suspect test's title
+        required: true
+        default: adding a product updates the basket badge
+      file:
+        description: Spec file that contains it
+        required: true
+        default: tests/flaky-demo/race-condition.spec.ts
+      project:
+        description: Playwright project (chromium, or flaky-demo for the demo tests)
+        required: true
+        default: flaky-demo
+      runs:
+        description: Runs per condition
+        required: true
+        default: '10'
+
+jobs:
+  flake-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    services:
+      juice-shop:
+        image: bkimminich/juice-shop
+        ports:
+          - 3000:3000
+
+    env:
+      BASE_URL: http://localhost:3000
+      # The inputs go through env variables, never straight into the script,
+      # so a title with quotes or $(...) can't run as a shell command.
+      SUSPECT_TEST: ${{ inputs.test }}
+      SUSPECT_FILE: ${{ inputs.file }}
+      SUSPECT_PROJECT: ${{ inputs.project }}
+      RUNS: ${{ inputs.runs }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Flake Lab runs Chromium only (slow-cpu needs it).
+      - run: npx playwright install --with-deps chromium
+
+      - name: Wait for Juice Shop
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3000 > /dev/null && echo "Juice Shop is up" && exit 0
+            sleep 2
+          done
+          echo "Juice Shop did not start" && exit 1
+
+      - name: Run Flake Lab
+        run: npm run flake-lab -- --test "$SUSPECT_TEST" --file "$SUSPECT_FILE" --project "$SUSPECT_PROJECT" --runs "$RUNS"
+
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: flake-lab-report
+          path: |
+            flake-lab/reports/*.md
+            flake-lab/reports/*.json
+          retention-days: 14

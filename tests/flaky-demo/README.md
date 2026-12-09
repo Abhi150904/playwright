@@ -1,30 +1,20 @@
-# Flaky demo tests (week 5)
+# Flaky demo tests (weeks 5-7)
 
-Three tests that are flaky **on purpose**. They are Flake Lab's practice patients: each one
-fails for a different, known reason, so we can check that Flake Lab names the right cause.
-Each file explains its bug, and the buggy line is marked `BUG (on purpose)`.
+Three tests made flaky **on purpose** in week 5, diagnosed by Flake Lab, and **fixed** in week 7.
+Each failed for a different, known reason, so we could check that Flake Lab names the right
+cause. Each file's header explains the bug and the fix.
 
-They are tagged `@flaky-demo`, run only in the `flaky-demo` project (Chromium), and are
-skipped by `npm test` and CI (`--grep-invert @flaky-demo`) so `main` stays green.
-Run them with `npm run test:flaky-demo`. They get fixed in week 7.
+Now that they are fixed they are tagged `@regression` and run in `npm test` and CI
+(project `flaky-demo`, Chromium; `npm run test:flaky-demo` runs only them). The broken versions
+are in git history (week 5 commit). Before/after Flake Lab reports: [docs/flake-lab](../../docs/flake-lab/).
 
-## Measured behaviour (local, December 2026)
-
-| Test (suspect) | Real-world cause it copies | Alone, normal | Condition that exposes it |
+| Test | Bug | Flake Lab before (10 runs) | Fix |
 | --- | --- | --- | --- |
-| `race-condition.spec.ts`: basket badge | Reads the page once instead of waiting (`textContent()` instead of a web-first assertion) | fails **5/15** | slow basket API (500 ms+): **15/15** fail |
-| `order-dependence.spec.ts`: the **login** test | Tests share one account; another test changes its password | **0/10** fail | whole file, 1 worker: **3/3** fail (4 workers: 0/3) |
-| `time-based.spec.ts`: data export | Mixes the test runner's clock with the browser's clock | **0/10** fail | browser clock frozen in the **past**: always fails |
+| `race-condition.spec.ts` | Read the basket badge once with `textContent()` | slow-network 10/10, baseline 4/10 | Web-first assertion, with a timeout that fits a slow network |
+| `order-dependence.spec.ts` | Two tests shared one account; one changed its password | full-file 10/10, baseline 0/10 | Each test gets its own `apiUser` |
+| `time-based.spec.ts` | "6 minutes ago" worked out with Node's clock, not the browser's | frozen-clock 10/10, baseline 0/10 | Work it out inside the browser |
 
-## Flake Lab results (week 6, 5 runs per condition)
-
-| Suspect | Condition with the jump | Every other condition |
-| --- | --- | --- |
-| race condition | slow-network **5/5** | around the baseline (2/5): the race test is flaky even at baseline |
-| order dependence (login test) | full-file **5/5** | 0/5 |
-| time-based | frozen-clock **5/5** | 0/5 |
-
-Lessons from building the conditions:
+## Lessons from building Flake Lab
 
 - **frozen-clock** freezes the browser **1 hour in the past**. A future date hides the time bug.
   A date far in the past (we tried 2025) breaks every UI login: Juice Shop's login cookie expires
@@ -33,5 +23,7 @@ Lessons from building the conditions:
 - Use `setFixedTime`, not `install()` + `pauseAt()`: pausing all timers breaks Juice Shop itself.
 - **full-file** vs **parallel**: the order-dependence bug shows with 1 worker (tests run in order
   in the same worker) and hides with 4 workers (each test gets its own worker and account).
-- Only the race test fails at baseline. The other two pass alone, which is normal for
-  order and time bugs. Flake Lab finds them by the jump in failure rate under one condition.
+- Only the race test failed at baseline. The other two passed alone, which is normal for
+  order and time bugs: Flake Lab finds them by the jump in failure rate under one condition.
+- Rerun Flake Lab after a fix. The race test's first fix still failed 5/10 under slow-network
+  (a second problem: the 5 s expect timeout was shorter than 4 slow API calls).

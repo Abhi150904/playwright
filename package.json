@@ -9,6 +9,7 @@
     "test": "playwright test --grep-invert @flaky-demo",
     "test:smoke": "playwright test --grep @smoke",
     "test:regression": "playwright test --grep @regression",
+    "test:unit": "playwright test --project=unit",
     "test:api": "playwright test --project=api",
     "test:a11y": "playwright test --project=a11y",
     "test:flaky-demo": "playwright test --project=flaky-demo",
