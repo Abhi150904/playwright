@@ -17,7 +17,7 @@ They develop on Windows (PowerShell).
 5. 3 deliberately flaky tests in tests/flaky-demo (race condition, order dependence, time-based), tagged @flaky-demo
 6. Flake Lab runner: apply conditions in the page fixture via FLAKE_CONDITION, run.ts reruns a test N times per condition
 7. Flake Lab diagnosis + Markdown report (also GitHub job summary), fix the 3 demo tests and prove the fix
-8. README, architecture diagram, LinkedIn post
+8. README, architecture diagram (docs/architecture.md, Mermaid), LinkedIn post (owner writes it)
 
 ## Flake Lab conditions (flake-lab/conditions.ts)
 baseline, slow-network (page.route delay), slow-cpu (CDP Emulation.setCPUThrottlingRate, Chromium only),
