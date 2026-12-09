@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { Page, test as base, expect } from '@playwright/test';
+import { Page, Route, test as base, expect } from '@playwright/test';
 import { AuthApi, Session } from '../api/AuthApi';
 import { BasketApi } from '../api/BasketApi';
 import { CheckoutApi } from '../api/CheckoutApi';
@@ -17,6 +17,43 @@ import { SearchResultsPage } from '../pages/SearchResultsPage';
 import { env } from '../utils/env';
 
 type RegisteredUser = TestUser & Session;
+
+/**
+ * Flake Lab (week 6): makes the browser misbehave in ONE controlled way, chosen by
+ * the FLAKE_CONDITION env variable. Normal runs use 'baseline' and change nothing.
+ * The other conditions (full-file, parallel) are handled by flake-lab/run.ts.
+ */
+async function applyFlakeCondition(page: Page, browserName: string): Promise<void> {
+  const condition = env.flakeCondition;
+
+  if (condition === 'slow-network') {
+    // Hold every API response for 1-2 s, so a test that checks the page
+    // before the data arrives will fail.
+    const delayApiCall = async (route: Route) => {
+      const delayMs = 1000 + Math.random() * 1000;
+      // A plain timer is fine here: it slows the app down, it doesn't make the test wait.
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      await route.continue();
+    };
+    await page.route('**/rest/**', delayApiCall);
+    await page.route('**/api/**', delayApiCall);
+  }
+
+  if (condition === 'slow-cpu' && browserName === 'chromium') {
+    // CDP (Chrome DevTools Protocol) only exists in Chromium. Rate 4 = 4x slower CPU.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  }
+
+  if (condition === 'frozen-clock') {
+    // The browser's Date always says "one hour ago", like a PC whose clock is wrong.
+    // In the past, so tests that mix the real clock with the browser's clock disagree.
+    // Only one hour: Juice Shop's login cookie lives 8 h from the browser's "now", so a
+    // much older date (e.g. 2025) makes it expire at once and breaks every UI login.
+    // setFixedTime freezes Date only. install() would also stop timers and break Juice Shop.
+    await page.clock.setFixedTime(new Date(Date.now() - 60 * 60_000));
+  }
+}
 
 interface Fixtures {
   authApi: AuthApi;
@@ -48,19 +85,13 @@ export const test = base.extend<Fixtures>({
    * banner are already dismissed (by setting the cookies the app checks),
    * so tests don't waste time clicking them away.
    */
-  page: async ({ page, baseURL }, use) => {
+  page: async ({ page, baseURL, browserName }, use) => {
     const url = baseURL ?? env.baseURL;
     await page.context().addCookies([
       { name: 'welcomebanner_status', value: 'dismiss', url },
       { name: 'cookieconsent_status', value: 'dismiss', url },
     ]);
-
-    // TODO (week 6): apply the Flake Lab condition here, based on env.flakeCondition:
-    //  - 'slow-network': page.route() on API calls, delay 1-2 s, then route.continue()
-    //  - 'slow-cpu':     context.newCDPSession(page) + Emulation.setCPUThrottlingRate (Chromium only)
-    //  - 'frozen-clock': page.clock.setFixedTime(...)
-    // See flake-lab/conditions.ts for the full list.
-
+    await applyFlakeCondition(page, browserName);
     await use(page);
   },
 

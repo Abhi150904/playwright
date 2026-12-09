@@ -31,7 +31,7 @@ export const conditions: Condition[] = [
   },
   {
     name: 'slow-network',
-    description: 'API responses delayed by 1-2 s',
+    description: 'API responses (/rest, /api) delayed by 1-2 s',
     wholeFile: false,
     workers: 1,
     flakeCondition: 'slow-network',
@@ -67,7 +67,7 @@ export const conditions: Condition[] = [
   },
   {
     name: 'frozen-clock',
-    description: 'Browser clock fixed to one date and time',
+    description: 'Browser clock frozen 1 hour in the past',
     wholeFile: false,
     workers: 1,
     flakeCondition: 'frozen-clock',
