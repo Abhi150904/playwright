@@ -37,7 +37,9 @@ Compare each condition's failure rate with baseline; biggest jump = likely cause
 - `docker compose up -d` start Juice Shop
 - `npm test`, `npm run test:smoke`, `npm run test:api`, `npm run test:a11y`, `npm run test:headed`, `npm run report`
 - `npm run test:flaky-demo` runs only the deliberately flaky demo tests (excluded from `npm test` and CI)
-- `npm run lint`, `npm run typecheck`, `npm run flake-lab`
+- `npm run lint`, `npm run typecheck`
+- `npm run flake-lab -- --test "<title part>" --file <spec> [--runs 20] [--project chromium]`
+  (demo tests need `--project flaky-demo`); results go to flake-lab/reports/ (git-ignored)
 
 ## Juice Shop facts (checked against the running app)
 - API paths used: POST /api/Users, POST /rest/user/login, GET /rest/products/search?q=,
@@ -47,3 +49,5 @@ Compare each condition's failure rate with baseline; biggest jump = likely cause
 - Checkouts really reduce stock in the shared DB. Tests that buy must use `productApi.findInStock()`,
   never a fixed product (Apple Juice sold out once and broke every basket test). `docker compose restart` resets data.
 - Adding a product already in the basket returns 500; change quantity with PUT instead.
+- The login cookie `token` expires 8 h after the BROWSER's now: a browser clock frozen far in the past
+  drops it at once and breaks UI login (why frozen-clock uses "1 hour ago").
